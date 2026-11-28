@@ -10,14 +10,16 @@ type PlayerBrain = BrainTypePlugin<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors
 type PlayerBrainAsset = BrainAsset<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
 
 fn main() {
-    App::new()
+    let mut binding = App::new();
+    let app = binding
         .add_plugins(
             PlayerBrain::new(ScriptedBrain::create(ai_logic))
                 .inputs([fill_input])
                 .outputs([print_output]),
         )
-        .add_systems(Startup, init)
-        .run();
+        .add_systems(Startup, init);
+    app.world_mut().run_schedule(Startup);
+    app.world_mut().run_schedule(FixedUpdate);
 }
 
 fn init(mut commands: Commands, brain: Res<PlayerBrainAsset>) {
