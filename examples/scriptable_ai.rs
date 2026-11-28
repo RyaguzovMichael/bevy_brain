@@ -4,7 +4,7 @@ use bevy_brain::scripted_brain::ScriptedBrain;
 
 const WEAPON_RANGE: f32 = 0.5;
 
-const PLAYER_INPUTS: usize = 3;
+const PLAYER_INPUTS: usize = 2;
 const PLAYER_OUTPUTS: usize = 1;
 type PlayerBrain = BrainTypePlugin<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
 type PlayerBrainAsset = BrainAsset<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
