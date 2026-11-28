@@ -125,7 +125,7 @@ mod tests {
     #[case(1.0, 1.0)]
     #[case(5.0, 2.0)]
     #[case(f32::MAX, 1.0)]
-    fn to_unorm_clamps_above_max_to_one(#[case] input: f32, #[case] max: f32,) {
+    fn to_unorm_clamps_above_max_to_one(#[case] input: f32, #[case] max: f32) {
         let unorm = input.to_unorm(max);
 
         assert_eq!(1.0, unorm.get());

@@ -4,25 +4,28 @@ use bevy_brain::scripted_brain::ScriptedBrain;
 
 const WEAPON_RANGE: f32 = 0.5;
 
-type PlayerBrain = BrainPlugin<3, 1, FighterSensors, FighterActions>;
+const PLAYER_INPUTS: usize = 3;
+const PLAYER_OUTPUTS: usize = 1;
+type PlayerBrain = BrainTypePlugin<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
+type PlayerBrainAsset = BrainAsset<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
 
 fn main() {
     App::new()
+        .add_plugins(
+            PlayerBrain::new(ScriptedBrain::create(ai_logic))
+                .inputs([fill_input])
+                .outputs([print_output]),
+        )
         .add_systems(Startup, init)
-        .add_systems(Update, fill_input.before(PlayerBrain::brains_calculations))
-        .add_plugins(PlayerBrain::default())
-        .add_systems(Update, print_output.after(PlayerBrain::brains_calculations))
         .run();
 }
 
-fn init(mut commands: Commands) {
-    let brain = ScriptedBrain::create(ai_logic);
+fn init(mut commands: Commands, brain: Res<PlayerBrainAsset>) {
+    commands.shared_brain(&brain).insert(Health(100));
 
-    commands.spawn((
-        FighterSensors::default(),
-        FighterActions::default(),
-        BrainComponent::<3, 1, FighterSensors, FighterActions>(Box::new(brain)),
-    ));
+    for _ in 0..3 {
+        commands.shared_brain(&brain).insert(Health(20));
+    }
 }
 
 fn ai_logic(input: &FighterSensors) -> FighterActions {
@@ -60,5 +63,8 @@ struct FighterActions {
     attack: bool,
 }
 
-impl BrainInput<3> for FighterSensors {}
-impl BrainOutput<1> for FighterActions {}
+#[derive(Component)]
+struct Health(#[allow(dead_code)] u32);
+
+impl BrainInput<PLAYER_INPUTS> for FighterSensors {}
+impl BrainOutput<PLAYER_OUTPUTS> for FighterActions {}

@@ -15,7 +15,7 @@ where
     _marker: PhantomData<fn(&I) -> O>,
 }
 
-impl<const IN: usize, const OUT: usize,I, O, F> ScriptedBrain<IN, OUT,I, O, F>
+impl<const IN: usize, const OUT: usize, I, O, F> ScriptedBrain<IN, OUT, I, O, F>
 where
     I: BrainInput<IN>,
     O: BrainOutput<OUT>,
