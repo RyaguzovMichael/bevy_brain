@@ -121,13 +121,13 @@ where
                 .lock()
                 .expect("plugin systems mutex poisoned"),
         );
-
+    
         for filler in inputs {
-            app.add_systems(Update, filler.before(Self::brains_calculations));
+            app.add_systems(FixedUpdate, filler.before(Self::brains_calculations));
         }
-        app.add_systems(Update, Self::brains_calculations);
+        app.add_systems(FixedUpdate, Self::brains_calculations);
         for handler in outputs {
-            app.add_systems(Update, handler.after(Self::brains_calculations));
+            app.add_systems(FixedUpdate, handler.after(Self::brains_calculations));
         }
     }
 }
