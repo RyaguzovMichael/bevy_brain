@@ -1,7 +1,9 @@
 #[derive(Copy, Clone, Default, Debug, PartialEq)]
 pub struct Normalized(f32);
+
 #[derive(Copy, Clone, Default, Debug, PartialEq)]
 pub struct UNorm(f32);
+
 #[derive(Copy, Clone, Default, Debug, PartialEq)]
 pub struct SNorm(f32);
 
@@ -68,24 +70,6 @@ impl F32NormExt for f32 {
         debug_assert!(!self.is_nan());
 
         SNorm((self / range).clamp(-1.0, 1.0))
-    }
-}
-
-pub trait BrainInput<const N: usize>: Send + Sync + 'static {
-    fn fill(&self, _input: &mut [Normalized; N]) {
-        debug_assert!(
-            false,
-            "BrainInput::fill is not implemented. It is required to feed data into neural network brains."
-        );
-    }
-}
-
-pub trait BrainOutput<const N: usize>: Send + Sync + 'static {
-    fn apply(&mut self, _output: &[f32; N]) {
-        debug_assert!(
-            false,
-            "BrainOutput::apply is not implemented. It is required to read output from neural network brains."
-        );
     }
 }
 

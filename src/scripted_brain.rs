@@ -1,9 +1,6 @@
 use std::marker::PhantomData;
 
-use crate::{
-    Brain,
-    signals::{BrainInput, BrainOutput},
-};
+use crate::common::{Brain, BrainInput, BrainOutput};
 
 pub struct ScriptedBrain<const IN: usize, const OUT: usize, I, O, F>
 where
@@ -44,7 +41,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::signals::{BrainInput, BrainOutput};
+    use crate::common::{BrainInput, BrainOutput};
 
     struct TestInput {
         value: f32,
