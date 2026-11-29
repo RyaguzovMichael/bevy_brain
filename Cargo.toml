@@ -18,10 +18,15 @@ exclude = [ "assets/" ]
 keywords = [ "gamedev", "bevy", "ai", "neural" ]
 readme = "README.md"
 
+[features]
+neuro = ["burn"]
+learn = ["neuro"]
+record = []
+
 [dependencies]
 bevy = { version = "0.20.1", default-features = false }
-burn = { version = "0.22.1", default-features = false, features=["flex"] }
+burn = { version = "0.22.1", default-features = false, optional = true, features=["flex"] }
 
 [dev-dependencies]
-bevy = {version = "0.20.1", features = ["debug"]}
+bevy = {version = "0.20.1", default-features = false, features = ["debug"]}
 rstest = "0.29.0"
