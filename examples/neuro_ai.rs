@@ -31,12 +31,11 @@ fn main() {
 }
 
 fn init(mut commands: Commands, mut brain_storage: ResMut<BrainStorage<PlayerSpec>>) {
-    let brain =
-        NeuroBrainBuilder::<PLAYER_INPUTS, PLAYER_OUTPUTS>::new()
-            .layer(16)
-            .layer(16)
-            .build()
-            .expect("Neuro brain not build");
+    let brain = NeuroBrainBuilder::<PLAYER_INPUTS, PLAYER_OUTPUTS>::new()
+        .layer(16)
+        .layer(16)
+        .build()
+        .expect("Neuro brain not build");
     let brain_id = brain_storage.add(brain);
 
     commands.spawn((

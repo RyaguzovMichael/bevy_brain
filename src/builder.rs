@@ -1,5 +1,5 @@
 use std::marker::PhantomData;
-use std::sync::{Mutex};
+use std::sync::Mutex;
 
 use bevy::ecs::system::{IntoSystem, System};
 use bevy::prelude::*;
@@ -58,14 +58,13 @@ pub struct BrainTypePlugin<S: BrainSpec> {
     _phantom: PhantomData<fn() -> S>,
 }
 
-impl<S: BrainSpec> Default for BrainTypePlugin<S>{
+impl<S: BrainSpec> Default for BrainTypePlugin<S> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<S: BrainSpec> BrainTypePlugin<S>
-{
+impl<S: BrainSpec> BrainTypePlugin<S> {
     pub fn new() -> Self {
         Self {
             input_fillers: Mutex::new(Vec::new()),
@@ -106,8 +105,7 @@ impl<S: BrainSpec> BrainTypePlugin<S>
     }
 }
 
-impl<S: BrainSpec> Plugin for BrainTypePlugin<S>
-{
+impl<S: BrainSpec> Plugin for BrainTypePlugin<S> {
     fn build(&self, app: &mut App) {
         app.insert_resource(BrainStorage::<S>::new());
 
@@ -125,14 +123,20 @@ impl<S: BrainSpec> Plugin for BrainTypePlugin<S>
         );
 
         for filler in inputs {
-            app.add_systems(FixedUpdate, filler.before(BrainCalculationSet::<S>::default()));
+            app.add_systems(
+                FixedUpdate,
+                filler.before(BrainCalculationSet::<S>::default()),
+            );
         }
         app.add_systems(
             FixedUpdate,
             Self::brains_calculations.in_set(BrainCalculationSet::<S>::default()),
         );
         for handler in outputs {
-            app.add_systems(FixedUpdate, handler.after(BrainCalculationSet::<S>::default()));
+            app.add_systems(
+                FixedUpdate,
+                handler.after(BrainCalculationSet::<S>::default()),
+            );
         }
     }
 }

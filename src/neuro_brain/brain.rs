@@ -9,13 +9,10 @@ use std::path::Path;
 use burn::nn::{Linear, LinearConfig};
 use burn::tensor::activation::relu;
 
-// neuro_brain
-#[cfg(feature = "neuro")]
 pub trait NeuroInput<const IN: usize>: BrainInput {
     fn fill(&self, input: &mut [Normalized; IN]);
 }
 
-#[cfg(feature = "neuro")]
 pub trait NeuroOutput<const OUT: usize>: BrainOutput + Default {
     fn apply(&mut self, output: &[f32; OUT]);
 }

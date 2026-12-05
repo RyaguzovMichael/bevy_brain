@@ -14,9 +14,9 @@ pub mod prelude {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::*;
     use super::prelude::*;
     use crate::common::{Brain, BrainInput, BrainOutput, BrainSpec};
+    use bevy::prelude::*;
 
     struct PlayerBrain;
     impl BrainSpec for PlayerBrain {
@@ -110,7 +110,10 @@ mod tests {
             .weights(weights.clone())
             .build()
             .unwrap();
-        assert_eq!(think(&reference, &TestInput), think(&from_memory, &TestInput));
+        assert_eq!(
+            think(&reference, &TestInput),
+            think(&from_memory, &TestInput)
+        );
 
         let path = temp_path("save");
         weights.save(&path).unwrap();
