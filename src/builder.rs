@@ -45,14 +45,7 @@ impl<S: BrainSpec> SystemSet for BrainCalculationSet<S> {
     }
 }
 
-/// Registers all the runtime wiring for one brain type: the shared [`BrainAsset`]
-/// resource, input fillers, the brain calculation loop and output handlers.
-///
-/// Subscribe [`BrainAsset`] to the shared brain and spawn entities through
-/// [`BrainCommandsExt::shared_brain`].
 pub struct BrainTypePlugin<S: BrainSpec> {
-    // `Plugin::build` takes `&self`, so systems are stashed behind a Mutex
-    // to be moved out when the app is built.
     input_fillers: Mutex<Vec<BoxedSystem>>,
     output_handlers: Mutex<Vec<BoxedSystem>>,
     _phantom: PhantomData<fn() -> S>,
