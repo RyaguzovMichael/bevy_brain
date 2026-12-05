@@ -19,13 +19,22 @@ keywords = [ "gamedev", "bevy", "ai", "neural" ]
 readme = "README.md"
 
 [features]
+scripted = []
 neuro = ["burn"]
 learn = ["neuro"]
 record = []
 
 [dependencies]
 bevy = { version = "0.20.1", default-features = false }
-burn = { version = "0.22.1", default-features = false, optional = true, features=["flex"] }
+burn = { version = "0.22.1", default-features = false, optional = true, features=["std", "flex"] }
+
+[[example]]
+name = "scriptable_ai"
+required-features = ["scripted"]
+
+[[example]]
+name = "neuro_ai"
+required-features = ["neuro"]
 
 [dev-dependencies]
 bevy = {version = "0.20.1", default-features = false, features = ["debug"]}

@@ -1,36 +1,73 @@
 use std::marker::PhantomData;
-use std::sync::{Arc, Mutex};
+use std::sync::{Mutex};
 
-use bevy::ecs::component::Mutable;
 use bevy::ecs::system::{IntoSystem, System};
 use bevy::prelude::*;
 
-use crate::common::{Brain, BrainAsset, BrainComponent, BrainInput, BrainOutput};
+use crate::common::{BrainId, BrainSpec, BrainStorage};
 
 type BoxedSystem = Box<dyn System<In = (), Out = ()>>;
+
+/// System set that contains the brain calculation loop for one brain type.
+/// Use it to order your own systems relative to the brain calculations.
+pub struct BrainCalculationSet<S: BrainSpec>(PhantomData<fn() -> S>);
+
+// Manual impls: derived ones would add `S: Clone`/`Eq`/... bounds,
+// but `BrainSpec` does not require those.
+impl<S: BrainSpec> Clone for BrainCalculationSet<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<S: BrainSpec> Copy for BrainCalculationSet<S> {}
+impl<S: BrainSpec> PartialEq for BrainCalculationSet<S> {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+impl<S: BrainSpec> Eq for BrainCalculationSet<S> {}
+impl<S: BrainSpec> std::hash::Hash for BrainCalculationSet<S> {
+    fn hash<H: std::hash::Hasher>(&self, _: &mut H) {}
+}
+impl<S: BrainSpec> std::fmt::Debug for BrainCalculationSet<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("BrainCalculationSet")
+    }
+}
+impl<S: BrainSpec> Default for BrainCalculationSet<S> {
+    fn default() -> Self {
+        Self(PhantomData)
+    }
+}
+impl<S: BrainSpec> SystemSet for BrainCalculationSet<S> {
+    fn dyn_clone(&self) -> Box<dyn SystemSet> {
+        Box::new(*self)
+    }
+}
 
 /// Registers all the runtime wiring for one brain type: the shared [`BrainAsset`]
 /// resource, input fillers, the brain calculation loop and output handlers.
 ///
 /// Subscribe [`BrainAsset`] to the shared brain and spawn entities through
 /// [`BrainCommandsExt::shared_brain`].
-pub struct BrainTypePlugin<const IN: usize, const OUT: usize, I, O> {
-    brain: Arc<dyn Brain<IN, OUT, I, O>>,
+pub struct BrainTypePlugin<S: BrainSpec> {
     // `Plugin::build` takes `&self`, so systems are stashed behind a Mutex
     // to be moved out when the app is built.
     input_fillers: Mutex<Vec<BoxedSystem>>,
     output_handlers: Mutex<Vec<BoxedSystem>>,
-    _phantom: PhantomData<fn() -> (I, O)>,
+    _phantom: PhantomData<fn() -> S>,
 }
 
-impl<const IN: usize, const OUT: usize, I, O> BrainTypePlugin<IN, OUT, I, O>
-where
-    I: BrainInput<IN> + Component + Default,
-    O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default,
+impl<S: BrainSpec> Default for BrainTypePlugin<S>{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<S: BrainSpec> BrainTypePlugin<S>
 {
-    pub fn new(brain: impl Brain<IN, OUT, I, O>) -> Self {
+    pub fn new() -> Self {
         Self {
-            brain: Arc::new(brain),
             input_fillers: Mutex::new(Vec::new()),
             output_handlers: Mutex::new(Vec::new()),
             _phantom: PhantomData,
@@ -38,45 +75,41 @@ where
     }
 
     /// Systems that run every frame **before** the brains are calculated.
-    pub fn inputs<M, const N: usize>(mut self, systems: [impl IntoSystem<(), (), M>; N]) -> Self {
+    pub fn add_input<M>(mut self, system: impl IntoSystem<(), (), M>) -> Self {
         self.input_fillers
             .get_mut()
             .expect("plugin systems mutex poisoned")
-            .extend(
-                systems
-                    .into_iter()
-                    .map(|system| Box::new(IntoSystem::into_system(system)) as BoxedSystem),
-            );
+            .push(Box::new(IntoSystem::into_system(system)));
         self
     }
 
     /// Systems that run every frame **after** the brains are calculated.
-    pub fn outputs<M, const N: usize>(mut self, systems: [impl IntoSystem<(), (), M>; N]) -> Self {
+    pub fn add_output<M>(mut self, system: impl IntoSystem<(), (), M>) -> Self {
         self.output_handlers
             .get_mut()
             .expect("plugin systems mutex poisoned")
-            .extend(
-                systems
-                    .into_iter()
-                    .map(|system| Box::new(IntoSystem::into_system(system)) as BoxedSystem),
-            );
+            .push(Box::new(IntoSystem::into_system(system)));
         self
     }
 
-    fn brains_calculations(query: Query<(&I, &mut O, &BrainComponent<IN, OUT, I, O>)>) {
-        for (input, mut output, brain) in query {
-            *output = brain.0.think(input);
+    fn brains_calculations(
+        query: Query<(Entity, &S::Input, &mut S::Output, &BrainId<S>)>,
+        storage: Res<BrainStorage<S>>,
+    ) {
+        for (entity, input, mut output, brain_id) in query {
+            if let Some(brain) = storage.find(*brain_id) {
+                *output = brain.think(input);
+            } else {
+                debug_assert!(false, "Not found brain for entity: {:?}", entity);
+            }
         }
     }
 }
 
-impl<const IN: usize, const OUT: usize, I, O> Plugin for BrainTypePlugin<IN, OUT, I, O>
-where
-    I: BrainInput<IN> + Component + Default,
-    O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default,
+impl<S: BrainSpec> Plugin for BrainTypePlugin<S>
 {
     fn build(&self, app: &mut App) {
-        app.insert_resource(BrainAsset(self.brain.clone()));
+        app.insert_resource(BrainStorage::<S>::new());
 
         let inputs = std::mem::take(
             &mut *self
@@ -92,55 +125,14 @@ where
         );
 
         for filler in inputs {
-            app.add_systems(FixedUpdate, filler.before(Self::brains_calculations));
+            app.add_systems(FixedUpdate, filler.before(BrainCalculationSet::<S>::default()));
         }
-        app.add_systems(FixedUpdate, Self::brains_calculations);
+        app.add_systems(
+            FixedUpdate,
+            Self::brains_calculations.in_set(BrainCalculationSet::<S>::default()),
+        );
         for handler in outputs {
-            app.add_systems(FixedUpdate, handler.after(Self::brains_calculations));
+            app.add_systems(FixedUpdate, handler.after(BrainCalculationSet::<S>::default()));
         }
-    }
-}
-
-pub trait BrainCommandsExt {
-    /// Spawns an entity with its own brain instance (wrapped in an `Arc` internally).
-    fn owned_brain<const IN: usize, const OUT: usize, I, O>(
-        &mut self,
-        brain: impl Brain<IN, OUT, I, O>,
-    ) -> EntityCommands<'_>
-    where
-        I: BrainInput<IN> + Component + Default,
-        O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default;
-
-    /// Spawns an entity that shares the brain from a [`BrainAsset`] resource.
-    fn shared_brain<const IN: usize, const OUT: usize, I, O>(
-        &mut self,
-        asset: &BrainAsset<IN, OUT, I, O>,
-    ) -> EntityCommands<'_>
-    where
-        I: BrainInput<IN> + Component + Default,
-        O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default;
-}
-
-impl BrainCommandsExt for Commands<'_, '_> {
-    fn owned_brain<const IN: usize, const OUT: usize, I, O>(
-        &mut self,
-        brain: impl Brain<IN, OUT, I, O>,
-    ) -> EntityCommands<'_>
-    where
-        I: BrainInput<IN> + Component + Default,
-        O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default,
-    {
-        self.spawn((I::default(), O::default(), BrainComponent(Arc::new(brain))))
-    }
-
-    fn shared_brain<const IN: usize, const OUT: usize, I, O>(
-        &mut self,
-        asset: &BrainAsset<IN, OUT, I, O>,
-    ) -> EntityCommands<'_>
-    where
-        I: BrainInput<IN> + Component + Default,
-        O: BrainOutput<OUT> + Component<Mutability = Mutable> + Default,
-    {
-        self.spawn((I::default(), O::default(), BrainComponent(asset.0.clone())))
     }
 }

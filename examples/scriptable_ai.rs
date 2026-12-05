@@ -1,32 +1,49 @@
+//! Neural network brain (random weights) instead of scripted AI.
+//!
+//! Run: cargo run --features scripted --example scriptable_ai
+
 use bevy::prelude::*;
 use bevy_brain::prelude::*;
-use bevy_brain::scripted_brain::ScriptedBrain;
 
 const WEAPON_RANGE: f32 = 0.5;
 
-const PLAYER_INPUTS: usize = 2;
-const PLAYER_OUTPUTS: usize = 1;
-type PlayerBrain = BrainTypePlugin<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
-type PlayerBrainAsset = BrainAsset<PLAYER_INPUTS, PLAYER_OUTPUTS, FighterSensors, FighterActions>;
+struct PlayerSpec;
+
+impl BrainSpec for PlayerSpec {
+    type Input = FighterSensors;
+    type Output = FighterActions;
+}
 
 fn main() {
     let mut binding = App::new();
     let app = binding
         .add_plugins(
-            PlayerBrain::new(ScriptedBrain::create(ai_logic))
-                .inputs([fill_input])
-                .outputs([print_output]),
+            BrainTypePlugin::<PlayerSpec>::new()
+                .add_input(fill_input)
+                .add_output(print_output),
         )
         .add_systems(Startup, init);
     app.world_mut().run_schedule(Startup);
     app.world_mut().run_schedule(FixedUpdate);
 }
 
-fn init(mut commands: Commands, brain: Res<PlayerBrainAsset>) {
-    commands.shared_brain(&brain).insert(Health(100));
+fn init(mut commands: Commands, mut brain_storage: ResMut<BrainStorage<PlayerSpec>>) {
+    let brain_id = brain_storage.add(ScriptedBrain::create(ai_logic));
+
+    commands.spawn((
+        FighterActions::default(),
+        FighterSensors::default(),
+        brain_id,
+        Health(100),
+    ));
 
     for _ in 0..3 {
-        commands.shared_brain(&brain).insert(Health(20));
+        commands.spawn((
+            FighterActions::default(),
+            FighterSensors::default(),
+            brain_id,
+            Health(20),
+        ));
     }
 }
 
@@ -34,9 +51,9 @@ fn ai_logic(input: &FighterSensors) -> FighterActions {
     if input.dist_to_enemy > WEAPON_RANGE {
         return FighterActions { attack: false };
     }
-    return FighterActions {
+    FighterActions {
         attack: input.hp >= 60.0,
-    };
+    }
 }
 
 fn fill_input(query: Query<&mut FighterSensors>) {
@@ -68,5 +85,5 @@ struct FighterActions {
 #[derive(Component)]
 struct Health(#[allow(dead_code)] u32);
 
-impl BrainInput<PLAYER_INPUTS> for FighterSensors {}
-impl BrainOutput<PLAYER_OUTPUTS> for FighterActions {}
+impl BrainInput for FighterSensors {}
+impl BrainOutput for FighterActions {}

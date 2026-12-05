@@ -1,49 +1,67 @@
+use bevy::ecs::component::Mutable;
 use bevy::prelude::*;
-use std::sync::Arc;
+use std::marker::PhantomData;
 
-#[cfg(feature = "neuro")]
-use crate::neuro_brain::prelude::*;
+pub trait BrainInput: Component {}
+pub trait BrainOutput: Component<Mutability = Mutable> {}
 
-pub trait BrainInput<const N: usize>: Send + Sync + 'static {
-    #[cfg(feature = "neuro")]
-    fn fill(&self, _input: &mut [Normalized; N]) {
-        debug_assert!(
-            false,
-            "BrainInput::fill is not implemented. It is required to feed data into neural network brains."
-        );
-    }
+pub trait BrainSpec: Send + Sync + 'static {
+    type Input: BrainInput;
+    type Output: BrainOutput;
 }
 
-pub trait BrainOutput<const N: usize>: Send + Sync + 'static {
-    #[cfg(feature = "neuro")]
-    fn apply(&mut self, _output: &[f32; N]) {
-        debug_assert!(
-            false,
-            "BrainOutput::apply is not implemented. It is required to read output from neural network brains."
-        );
-    }
+pub trait Brain<S: BrainSpec>: Send + Sync + 'static {
+    fn think(&self, input: &S::Input) -> S::Output;
 }
-
-pub trait Brain<const IN: usize, const OUT: usize, I, O>: Send + Sync + 'static
-where
-    I: BrainInput<IN>,
-    O: BrainOutput<OUT>,
-{
-    fn think(&self, input: &I) -> O;
-}
-
-#[derive(Resource)]
-pub struct BrainAsset<const IN: usize, const OUT: usize, I, O>(
-    pub(crate) Arc<dyn Brain<IN, OUT, I, O>>,
-)
-where
-    I: BrainInput<IN>,
-    O: BrainOutput<OUT>;
 
 #[derive(Component)]
-pub struct BrainComponent<const IN: usize, const OUT: usize, I, O>(
-    pub(crate) Arc<dyn Brain<IN, OUT, I, O>>,
-)
-where
-    I: BrainInput<IN>,
-    O: BrainOutput<OUT>;
+pub struct BrainId<S: BrainSpec> {
+    pub(crate) value: usize,
+    _phantom: PhantomData<fn() -> S>,
+}
+
+impl<S: BrainSpec> Clone for BrainId<S> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<S: BrainSpec> Copy for BrainId<S> {}
+
+#[derive(Resource)]
+pub struct BrainStorage<S: BrainSpec> {
+    items: Vec<Box<dyn Brain<S>>>,
+}
+
+impl<S: BrainSpec> BrainStorage<S> {
+    pub fn new() -> Self {
+        Self { items: default() }
+    }
+
+    pub fn find(&self, id: BrainId<S>) -> Option<&dyn Brain<S>> {
+        self.items.get(id.value).map(AsRef::as_ref)
+    }
+
+    pub fn add(&mut self, brain: impl Brain<S>) -> BrainId<S> {
+        let id = BrainId::<S> {
+            value: self.items.len(),
+            _phantom: PhantomData,
+        };
+        self.items.push(Box::new(brain));
+        id
+    }
+
+    pub fn change(&mut self, id: BrainId<S>, new_brain: impl Brain<S>) -> Result<(), &'static str> {
+        let Some(slot) = self.items.get_mut(id.value) else {
+            return Err("Cannot change a brain that does not exist");
+        };
+        *slot = Box::new(new_brain);
+        Ok(())
+    }
+}
+
+impl<S: BrainSpec> Default for BrainStorage<S> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
