@@ -30,20 +30,10 @@ fn main() {
 fn init(mut commands: Commands, mut brain_storage: ResMut<BrainStorage<PlayerSpec>>) {
     let brain_id = brain_storage.add(ScriptedBrain::new(ai_logic));
 
-    commands.spawn((
-        FighterActions::default(),
-        FighterSensors::default(),
-        brain_id,
-        Health(100),
-    ));
+    commands.spawn((brain_id, Health(100)));
 
     for _ in 0..3 {
-        commands.spawn((
-            FighterActions::default(),
-            FighterSensors::default(),
-            brain_id,
-            Health(20),
-        ));
+        commands.spawn((brain_id, Health(20)));
     }
 }
 

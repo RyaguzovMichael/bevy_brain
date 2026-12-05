@@ -1,16 +1,12 @@
 use crate::common::{Brain, BrainSpec};
 
-pub struct ScriptedBrain<F>
-{
+pub struct ScriptedBrain<F> {
     calculation: F,
 }
 
-impl<F> ScriptedBrain<F>
-{
+impl<F> ScriptedBrain<F> {
     pub fn new(calculation: F) -> Self {
-        ScriptedBrain {
-            calculation,
-        }
+        ScriptedBrain { calculation }
     }
 }
 
@@ -27,6 +23,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::prelude::*;
     use crate::common::{BrainInput, BrainOutput};
 
     struct PlayerBrain;
@@ -35,14 +32,14 @@ mod tests {
         type Output = TestOutput;
     }
 
-    #[derive(bevy::prelude::Component)]
+    #[derive(Component, Default)]
     struct TestInput {
         value: f32,
     }
 
     impl BrainInput for TestInput {}
 
-    #[derive(Debug, PartialEq, bevy::prelude::Component)]
+    #[derive(Debug, PartialEq, Component, Default)]
     struct TestOutput {
         doubled: f32,
     }
@@ -62,21 +59,25 @@ mod tests {
 
     #[test]
     fn think_can_be_called_multiple_times() {
-        let brain =
-            ScriptedBrain::new(|input: &TestInput| TestOutput {
-                doubled: input.value + 1.0,
-            });
+        let brain = ScriptedBrain::new(|input: &TestInput| TestOutput {
+            doubled: input.value + 1.0,
+        });
 
-        assert_eq!(1.0, Brain::<PlayerBrain>::think(&brain, &TestInput { value: 0.0 }).doubled);
-        assert_eq!(2.0, Brain::<PlayerBrain>::think(&brain, &TestInput { value: 1.0 }).doubled);
+        assert_eq!(
+            1.0,
+            Brain::<PlayerBrain>::think(&brain, &TestInput { value: 0.0 }).doubled
+        );
+        assert_eq!(
+            2.0,
+            Brain::<PlayerBrain>::think(&brain, &TestInput { value: 1.0 }).doubled
+        );
     }
 
     #[test]
     fn think_uses_latest_input() {
-        let brain =
-            ScriptedBrain::new(|input: &TestInput| TestOutput {
-                doubled: input.value,
-            });
+        let brain = ScriptedBrain::new(|input: &TestInput| TestOutput {
+            doubled: input.value,
+        });
 
         let first = Brain::<PlayerBrain>::think(&brain, &TestInput { value: 1.0 });
         let second = Brain::<PlayerBrain>::think(&brain, &TestInput { value: 9.0 });

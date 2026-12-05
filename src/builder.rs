@@ -100,7 +100,9 @@ impl<S: BrainSpec> BrainTypePlugin<S> {
 
 impl<S: BrainSpec> Plugin for BrainTypePlugin<S> {
     fn build(&self, app: &mut App) {
-        app.insert_resource(BrainStorage::<S>::new());
+        app.insert_resource(BrainStorage::<S>::new())
+            .register_required_components::<BrainId<S>, S::Input>()
+            .register_required_components::<BrainId<S>, S::Output>();
 
         let inputs = std::mem::take(
             &mut *self

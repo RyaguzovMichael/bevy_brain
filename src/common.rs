@@ -2,8 +2,8 @@ use bevy::ecs::component::Mutable;
 use bevy::prelude::*;
 use std::marker::PhantomData;
 
-pub trait BrainInput: Component {}
-pub trait BrainOutput: Component<Mutability = Mutable> {}
+pub trait BrainInput: Component + Default {}
+pub trait BrainOutput: Component<Mutability = Mutable> + Default {}
 
 pub trait BrainSpec: Send + Sync + 'static {
     type Input: BrainInput;
