@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use bevy::ecs::system::{IntoSystem, System};
 use bevy::prelude::*;
 
-use crate::common::{BrainId, BrainSpec, BrainStorage};
+use crate::prelude::*;
 
 type BoxedSystem = Box<dyn System<In = (), Out = ()>>;
 
@@ -89,7 +89,7 @@ impl<S: BrainSpec> BrainTypePlugin<S> {
         storage: Res<BrainStorage<S>>,
     ) {
         for (entity, input, mut output, brain_id) in query {
-            if let Some(brain) = storage.find(*brain_id) {
+            if let Some(brain) = storage.get(*brain_id) {
                 *output = brain.think(input);
             } else {
                 debug_assert!(false, "Not found brain for entity: {:?}", entity);

@@ -15,7 +15,7 @@ pub mod prelude {
 #[cfg(test)]
 mod tests {
     use super::prelude::*;
-    use crate::common::{Brain, BrainInput, BrainOutput, BrainSpec};
+    use crate::spec::{Brain, BrainInput, BrainOutput, BrainSpec};
     use bevy::prelude::*;
 
     struct PlayerBrain;

@@ -28,7 +28,7 @@ fn main() {
 }
 
 fn init(mut commands: Commands, mut brain_storage: ResMut<BrainStorage<PlayerSpec>>) {
-    let brain_id = brain_storage.add(ScriptedBrain::new(ai_logic));
+    let brain_id = brain_storage.push(ScriptedBrain::new(ai_logic));
 
     commands.spawn((brain_id, Health(100)));
 

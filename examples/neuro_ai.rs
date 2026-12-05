@@ -36,7 +36,7 @@ fn init(mut commands: Commands, mut brain_storage: ResMut<BrainStorage<PlayerSpe
         .layer(16)
         .build()
         .expect("Neuro brain not build");
-    let brain_id = brain_storage.add(brain);
+    let brain_id = brain_storage.push(brain);
 
     commands.spawn((brain_id, Health(100)));
 

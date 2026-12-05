@@ -1,5 +1,5 @@
 use crate::{
-    common::{Brain, BrainInput, BrainOutput, BrainSpec},
+    spec::{Brain, BrainInput, BrainOutput, BrainSpec},
     neuro_brain::{error::NeuroBrainError, scalars::Normalized},
 };
 use burn::module::Module;

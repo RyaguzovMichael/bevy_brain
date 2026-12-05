@@ -1,4 +1,4 @@
-use crate::common::{Brain, BrainSpec};
+use crate::spec::{Brain, BrainSpec};
 
 pub struct ScriptedBrain<F> {
     calculation: F,
@@ -24,7 +24,7 @@ where
 mod tests {
     use super::*;
     use bevy::prelude::*;
-    use crate::common::{BrainInput, BrainOutput};
+    use crate::spec::{BrainInput, BrainOutput};
 
     struct PlayerBrain;
     impl BrainSpec for PlayerBrain {
